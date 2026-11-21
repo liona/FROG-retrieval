@@ -31,6 +31,7 @@ import pyqtgraph as pg
 from .common import custom_cmap, fit_peak, gaussian_function
 from .frog_convert import FROG, legacy_cutoff_to_scales
 from .output_paths import build_retrieval_save_prefix
+from . import theme
 class Show1DDialog(QtWidgets.QDialog):
     def __init__(self, gui_parent):
         super().__init__(gui_parent)
@@ -238,10 +239,10 @@ class FROGConvertGUI(QtWidgets.QMainWindow):
         central = QtWidgets.QWidget()
         self.setCentralWidget(central)
         root_layout = QtWidgets.QHBoxLayout(central)
-        root_layout.setContentsMargins(2, 2, 2, 2)
-        root_layout.setSpacing(2)
+        root_layout.setContentsMargins(6, 6, 6, 6)
+        root_layout.setSpacing(4)
         split = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
-        split.setHandleWidth(2)
+        split.setHandleWidth(6)
         split.setChildrenCollapsible(False)
         root_layout.addWidget(split, 1)
 
@@ -397,7 +398,7 @@ class FROGConvertGUI(QtWidgets.QMainWindow):
         self.open_btn = QtWidgets.QPushButton("Open")
         self.reload_btn = QtWidgets.QPushButton("Reload")
         self.process_btn = QtWidgets.QPushButton("Run convert")
-        self.process_btn.setStyleSheet("background-color: #90EE90;")
+        theme.set_kind(self.process_btn, "run")
         self.save_btn = QtWidgets.QPushButton("Save Convert")
         self.save_auto_btn = QtWidgets.QPushButton("Save Autocorrelation")
         file_layout.addWidget(self.open_btn)
@@ -1284,6 +1285,7 @@ class FROGConvertGUI(QtWidgets.QMainWindow):
 
 def main():
     app = QtWidgets.QApplication(sys.argv)
+    theme.apply(theme.saved_theme())
     win = FROGConvertGUI()
     win.show()
     sys.exit(app.exec())

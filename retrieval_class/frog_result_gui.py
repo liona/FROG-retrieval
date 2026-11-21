@@ -16,6 +16,7 @@ from PySide6 import QtWidgets, QtCore
 from .frog_result import FROG_result
 from .common import custom_cmap, find_peak_fwhm, find_peak_ratio
 from .output_paths import build_retrieval_save_prefix
+from . import theme
 
 C_LIGHT = 299792458.0
 
@@ -123,7 +124,7 @@ class FrequencyAnalysisWidget(QtWidgets.QWidget):
         fit_result_row = QtWidgets.QHBoxLayout()
         layout.addLayout(fit_result_row)
         self.fit_result_label = QtWidgets.QLabel("Fit result: --")
-        self.fit_result_label.setStyleSheet("color: #404040;")
+        theme.set_role(self.fit_result_label, "muted")
         fit_result_row.addWidget(self.fit_result_label)
         fit_result_row.addStretch(1)
 
@@ -166,7 +167,7 @@ class FrequencyAnalysisWidget(QtWidgets.QWidget):
         mat_row2 = QtWidgets.QHBoxLayout()
         layout.addLayout(mat_row2)
         self.material_disp_label = QtWidgets.QLabel("Material GDD/TOD: --")
-        self.material_disp_label.setStyleSheet("color: #404040;")
+        theme.set_role(self.material_disp_label, "muted")
         mat_row2.addWidget(self.material_disp_label)
         mat_row2.addStretch(1)
 
@@ -676,19 +677,18 @@ class FrogResultGUI(QtWidgets.QMainWindow):
         self._show_status("Ready.", error=False, timeout_ms=4000)
 
     def _show_status(self, text: str, error: bool = False, timeout_ms: int = 10000):
-        color = "#b00020" if error else "#202020"
-        self.status_bar.setStyleSheet(f"QStatusBar{{color:{color};}}")
+        theme.set_prop(self.status_bar, "state", "error" if error else "")
         self.status_bar.showMessage(str(text), timeout_ms)
 
     def _build_ui(self):
         central = QtWidgets.QWidget()
         self.setCentralWidget(central)
         root = QtWidgets.QHBoxLayout(central)
-        root.setContentsMargins(2, 2, 2, 2)
-        root.setSpacing(2)
+        root.setContentsMargins(6, 6, 6, 6)
+        root.setSpacing(4)
 
         split = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
-        split.setHandleWidth(2)
+        split.setHandleWidth(6)
         split.setChildrenCollapsible(False)
         root.addWidget(split, 1)
 
@@ -757,6 +757,7 @@ class FrogResultGUI(QtWidgets.QMainWindow):
         self.open_btn = QtWidgets.QPushButton("Open")
         self.load_btn = QtWidgets.QPushButton("Load")
         self.save_btn = QtWidgets.QPushButton("Save Result")
+        theme.set_kind(self.load_btn, "primary")
         row1.addWidget(self.open_btn)
         row1.addWidget(self.load_btn)
         row1.addWidget(self.save_btn)
@@ -1529,6 +1530,7 @@ class FrogResultGUI(QtWidgets.QMainWindow):
 
 def main():
     app = QtWidgets.QApplication(sys.argv)
+    theme.apply(theme.saved_theme())
     w = FrogResultGUI()
     w.show()
     sys.exit(app.exec())

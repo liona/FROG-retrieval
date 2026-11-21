@@ -25,7 +25,8 @@ Reference:
 from __future__ import annotations
 import sys
 from typing import Optional
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
+from retrieval_class import theme
 from retrieval_class.frog_convert_gui import FROGConvertGUI
 from retrieval_class.frog_retrieval_gui import FrogRetrievalGUI
 from retrieval_class.frog_result_gui import FrogResultGUI
@@ -36,9 +37,9 @@ class FrogPipelineGUI(QtWidgets.QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("FROG Unified GUI")
-        self._initial_width = 1000
-        self._initial_height = 800
+        self.setWindowTitle("FROG Retrieval")
+        self._initial_width = 1280
+        self._initial_height = 820
         self._initial_size_applied = False
         self.resize(self._initial_width, self._initial_height)
 
@@ -74,59 +75,106 @@ class FrogPipelineGUI(QtWidgets.QMainWindow):
         root = QtWidgets.QWidget()
         self.setCentralWidget(root)
         vbox = QtWidgets.QVBoxLayout(root)
-        vbox.setContentsMargins(2, 2, 2, 2)
-        vbox.setSpacing(2)
+        vbox.setContentsMargins(0, 0, 0, 0)
+        vbox.setSpacing(0)
         vbox.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetNoConstraint)
 
-        row = QtWidgets.QHBoxLayout()
-        row.setContentsMargins(2, 2, 2, 2)
-        row.setSpacing(4)
-        vbox.addLayout(row)
+        # ---- header bar: brand | pipeline flow | status | run actions | theme
+        header = QtWidgets.QFrame()
+        header.setObjectName("headerBar")
+        row = QtWidgets.QHBoxLayout(header)
+        row.setContentsMargins(10, 6, 8, 6)
+        row.setSpacing(6)
+        vbox.addWidget(header)
 
-        self.btn_send_simulate = QtWidgets.QPushButton("Simulate -> Convert")
-        self.btn_send_convert = QtWidgets.QPushButton("Convert -> Retrieval")
-        self.btn_send_result = QtWidgets.QPushButton("Retrieval -> Result")
-        self.btn_convert_retrieval = QtWidgets.QPushButton("Convert+Retrieval")
-        self.btn_save_all = QtWidgets.QPushButton("Save All")
-        self.btn_run_all = QtWidgets.QPushButton("Run All")
-        self.btn_convert_retrieval.setToolTip("Run Convert, then start Retrieval.")
-        self.btn_run_all.setToolTip("Run Convert and Retrieval, then Save All.")
+        row.addWidget(theme.label("FROG", "brand"))
+        row.addSpacing(-2)
+        row.addWidget(theme.label("Retrieval", "brandSub"))
+
+        self.btn_send_simulate = QtWidgets.QPushButton("→ Convert")
+        self.btn_send_convert = QtWidgets.QPushButton("→ Retrieval")
+        self.btn_send_result = QtWidgets.QPushButton("→ Result")
+        self.btn_send_simulate.setToolTip("Send the simulated trace from Simulate to Convert.")
+        self.btn_send_convert.setToolTip("Send the converted trace from Convert to Retrieval.")
+        self.btn_send_result.setToolTip("Send the retrieved pulse from Retrieval to Result.")
         self.chk_auto_convert = QtWidgets.QCheckBox("Auto")
         self.chk_auto_result = QtWidgets.QCheckBox("Auto")
+        self.chk_auto_convert.setToolTip("Send to Retrieval automatically after each Convert run.")
+        self.chk_auto_result.setToolTip("Send to Result automatically after each retrieval.")
         self.chk_auto_convert.setChecked(True)
         self.chk_auto_result.setChecked(True)
 
-        row.addWidget(self.btn_send_simulate)
-        row.addWidget(self.btn_send_convert)
-        row.addWidget(self.chk_auto_convert)
-        row.addWidget(self.btn_send_result)
-        row.addWidget(self.chk_auto_result)
-        row.addSpacing(8)
-        self.pipeline_status_label = QtWidgets.QLabel("Ready.")
-        self.pipeline_status_label.setStyleSheet("color:#404040;")
-        self.pipeline_status_label.setMinimumWidth(260)
+        flow = QtWidgets.QFrame()
+        flow.setObjectName("flowChip")
+        fl = QtWidgets.QHBoxLayout(flow)
+        fl.setContentsMargins(8, 2, 8, 2)
+        fl.setSpacing(4)
+        fl.addWidget(theme.label("Send", "section"))
+        for w in (self.btn_send_simulate, self.btn_send_convert):
+            theme.set_kind(w, "tool")
+            fl.addWidget(w)
+        fl.addWidget(self.chk_auto_convert)
+        fl.addSpacing(4)
+        theme.set_kind(self.btn_send_result, "tool")
+        fl.addWidget(self.btn_send_result)
+        fl.addWidget(self.chk_auto_result)
+        row.addWidget(flow)
+
+        self.pipeline_status_label = theme.label("Ready.", "muted")
+        self.pipeline_status_label.setMinimumWidth(120)
+        self.pipeline_status_label.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored,
+            QtWidgets.QSizePolicy.Policy.Preferred,
+        )
         self.pipeline_status_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(self.pipeline_status_label)
-        row.addStretch(1)
+        row.addSpacing(6)
+        row.addWidget(self.pipeline_status_label, 1)
+
+        self.btn_convert_retrieval = QtWidgets.QPushButton("Convert + Retrieval")
+        self.btn_save_all = QtWidgets.QPushButton("Save All")
+        self.btn_run_all = QtWidgets.QPushButton("▶  Run All")
+        self.btn_convert_retrieval.setToolTip("Run Convert, then start Retrieval.")
+        self.btn_save_all.setToolTip("Save the outputs of Convert, Retrieval and Result.")
+        self.btn_run_all.setToolTip("Run Convert and Retrieval, then Save All.")
+        theme.set_kind(self.btn_run_all, "run")
         row.addWidget(self.btn_convert_retrieval)
         row.addWidget(self.btn_save_all)
         row.addWidget(self.btn_run_all)
+        row.addWidget(theme.vsep())
+
+        self.theme_btn = QtWidgets.QToolButton()
+        self.theme_btn.setObjectName("themeToggle")
+        self.theme_btn.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        self.theme_btn.setToolTip("Switch between light and dark theme (Ctrl+Shift+T)")
+        self.theme_btn.clicked.connect(self.toggle_theme)
+        row.addWidget(self.theme_btn)
+        QtGui.QShortcut(QtGui.QKeySequence("Ctrl+Shift+T"), self, self.toggle_theme)
+        self._update_theme_button()
         self.pipeline_controls_layout = row
 
+        # ---- pipeline tabs
         self.tabs = QtWidgets.QTabWidget()
+        self.tabs.setObjectName("mainTabs")
+        self.tabs.setDocumentMode(True)
         self.tabs.setMinimumSize(0, 0)
         self.tabs.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Ignored,
             QtWidgets.QSizePolicy.Policy.Ignored,
         )
         self.tabs.tabBar().setExpanding(False)
-        self.tabs.setStyleSheet("QTabWidget::tab-bar { alignment: center; }")
-        self.tabs.addTab(self.simulate_gui, "0) Simulate")
-        self.tabs.addTab(self.convert_gui, "1) Convert")
-        self.tabs.addTab(self.retrieval_gui, "2) Retrieval")
-        self.tabs.addTab(self.result_gui, "3) Result")
+        self.tabs.addTab(self.simulate_gui, "0  Simulate")
+        self.tabs.addTab(self.convert_gui, "1  Convert")
+        self.tabs.addTab(self.retrieval_gui, "2  Retrieval")
+        self.tabs.addTab(self.result_gui, "3  Result")
         self.tabs.setCurrentIndex(1)
         vbox.addWidget(self.tabs, 1)
+
+    def toggle_theme(self) -> None:
+        theme.apply("light" if theme.name() == "dark" else "dark")
+        self._update_theme_button()
+
+    def _update_theme_button(self) -> None:
+        self.theme_btn.setText("☀  Light" if theme.name() == "dark" else "☾  Dark")
 
     def _wire_signals(self) -> None:
         self.btn_send_simulate.clicked.connect(self.send_simulate_to_convert)
@@ -203,7 +251,8 @@ class FrogPipelineGUI(QtWidgets.QMainWindow):
         self._status_seq += 1
         seq = self._status_seq
         self.pipeline_status_label.setText(str(text))
-        self.pipeline_status_label.setStyleSheet("color:#b00020;" if error else "color:#404040;")
+        self.pipeline_status_label.setToolTip(str(text))
+        theme.set_role(self.pipeline_status_label, "error" if error else "muted")
         if timeout_ms and timeout_ms > 0:
             QtCore.QTimer.singleShot(
                 int(timeout_ms),
@@ -320,6 +369,8 @@ class FrogPipelineGUI(QtWidgets.QMainWindow):
 
 def main() -> None:
     app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("FROG Retrieval")
+    theme.apply(theme.saved_theme())         # before the widgets: toolbar icons follow it
     w = FrogPipelineGUI()
     w.show()
     sys.exit(app.exec())

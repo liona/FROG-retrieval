@@ -16,6 +16,7 @@ from PySide6 import QtCore, QtWidgets
 from .api import retrieve_pulse
 from .types import RetrievalConfig, RetrievalResult
 from .output_paths import build_retrieval_save_prefix
+from . import theme
 from .common import (
     custom_cmap,
     find_peak_fwhm,
@@ -448,24 +449,25 @@ class FrogRetrievalGUI(QtWidgets.QMainWindow):
         root = QtWidgets.QWidget()
         self.setCentralWidget(root)
         vbox = QtWidgets.QVBoxLayout(root)
-        vbox.setContentsMargins(2, 2, 2, 2)
-        vbox.setSpacing(2)
+        vbox.setContentsMargins(6, 6, 6, 6)
+        vbox.setSpacing(4)
 
         top_row = QtWidgets.QHBoxLayout()
-        top_row.setContentsMargins(2, 2, 2, 2)
-        top_row.setSpacing(4)
+        top_row.setContentsMargins(0, 0, 0, 0)
+        top_row.setSpacing(6)
         vbox.addLayout(top_row)
 
         self.btn_open = QtWidgets.QPushButton("Open Binned Trace")
-        self.btn_open.setStyleSheet("background-color: #90EE90;")  # light green
+        theme.set_kind(self.btn_open, "primary")
         self.btn_run = QtWidgets.QPushButton("Run Retrieval")
-        self.btn_run.setStyleSheet("background-color: #90EE90;")
+        theme.set_kind(self.btn_run, "run")
         self.btn_stop = QtWidgets.QPushButton("Stop")
         self.btn_stop.setEnabled(False)
+        theme.set_kind(self.btn_stop, "danger")
         self.btn_save = QtWidgets.QPushButton("Save")
         self.btn_save.setEnabled(False)
         self.file_label = QtWidgets.QLabel("No file loaded")
-        self.file_label.setStyleSheet("color:#444;")
+        theme.set_role(self.file_label, "muted")
         self.combo_model = QtWidgets.QComboBox()
         self.combo_model.addItems(["SHG", "PG", "THG", "SD"])
         self.combo_algo = QtWidgets.QComboBox()
@@ -477,20 +479,23 @@ class FrogRetrievalGUI(QtWidgets.QMainWindow):
         self.trace_log_vmin.setToolTip("Minimum trace intensity used for log-scale display.")
 
         top_row.addWidget(self.btn_open)
-        top_row.addWidget(QtWidgets.QLabel("Model:"))
+        top_row.addWidget(theme.vsep())
+        top_row.addWidget(theme.label("Model", "muted"))
         top_row.addWidget(self.combo_model)
-        top_row.addWidget(QtWidgets.QLabel("Retrieval:"))
+        top_row.addWidget(theme.label("Algorithm", "muted"))
         top_row.addWidget(self.combo_algo)
+        top_row.addWidget(theme.vsep())
         top_row.addWidget(self.chk_trace_log)
-        top_row.addWidget(QtWidgets.QLabel("vmin:"))
+        top_row.addWidget(theme.label("vmin", "muted"))
         top_row.addWidget(self.trace_log_vmin)
+        top_row.addWidget(theme.vsep())
         top_row.addWidget(self.btn_run)
         top_row.addWidget(self.btn_stop)
         top_row.addWidget(self.btn_save)
         top_row.addWidget(self.file_label, 1)
 
         split = QtWidgets.QSplitter(QtCore.Qt.Vertical)
-        split.setHandleWidth(2)
+        split.setHandleWidth(6)
         split.setChildrenCollapsible(False)
         vbox.addWidget(split, 1)
         self._main_splitter = split
@@ -525,7 +530,7 @@ class FrogRetrievalGUI(QtWidgets.QMainWindow):
         grid = QtWidgets.QGridLayout(param_group)
         grid.setHorizontalSpacing(1)
         grid.setVerticalSpacing(1)
-        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setContentsMargins(8, 4, 8, 6)
         for _c in range(7):
             grid.setColumnStretch(_c, 1)
         param_group.setSizePolicy(
@@ -1047,6 +1052,7 @@ class FrogRetrievalGUI(QtWidgets.QMainWindow):
             return
         self._worker.request_stop()
         self.btn_stop.setEnabled(False)
+        theme.set_kind(self.btn_stop, "danger")
         self._set_status("Stop requested... waiting for current iteration to finish.")
 
     def closeEvent(self, event) -> None:
@@ -1058,6 +1064,7 @@ class FrogRetrievalGUI(QtWidgets.QMainWindow):
     def _cleanup_worker(self) -> None:
         self.btn_run.setEnabled(True)
         self.btn_stop.setEnabled(False)
+        theme.set_kind(self.btn_stop, "danger")
         self.btn_save.setEnabled(self.result is not None)
         if self._worker is not None:
             self._worker.deleteLater()
@@ -1565,6 +1572,7 @@ class FrogRetrievalGUI(QtWidgets.QMainWindow):
 
 def main() -> None:
     app = QtWidgets.QApplication(sys.argv)
+    theme.apply(theme.saved_theme())
     win = FrogRetrievalGUI()
     win.show()
     sys.exit(app.exec())

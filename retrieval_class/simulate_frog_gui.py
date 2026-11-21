@@ -17,6 +17,7 @@ _REPO_DIR = os.path.dirname(_THIS_DIR)
 from .common import custom_cmap, find_peak_fwhm, get_Ef_from_Et, get_Et_from_Ef
 from .field2trace import build_forward_model
 from .types import FrogGrid
+from . import theme
 
 SPEED_LIGHT = 299792458.0
 LIGHT_PHz_um = SPEED_LIGHT * 1e-9
@@ -551,7 +552,7 @@ class SimulateFrogGUI(QtWidgets.QMainWindow):
         root = QtWidgets.QWidget()
         self.setCentralWidget(root)
         vbox = QtWidgets.QVBoxLayout(root)
-        vbox.setContentsMargins(4, 4, 4, 4)
+        vbox.setContentsMargins(6, 6, 6, 6)
         vbox.setSpacing(4)
 
         top = QtWidgets.QHBoxLayout()
@@ -560,7 +561,7 @@ class SimulateFrogGUI(QtWidgets.QMainWindow):
         vbox.addLayout(top)
 
         self.btn_simulate = QtWidgets.QPushButton("Simulate")
-        self.btn_simulate.setStyleSheet("background-color: #90EE90;")
+        theme.set_kind(self.btn_simulate, "run")
         self.btn_save_time = QtWidgets.QPushButton("Save time")
         self.btn_save_frequency = QtWidgets.QPushButton("Save frequency")
         self.btn_save_frg = QtWidgets.QPushButton("Save frg")
@@ -572,20 +573,22 @@ class SimulateFrogGUI(QtWidgets.QMainWindow):
         self.trace_log_vmin_edit = QtWidgets.QLineEdit("1e-4")
         self.trace_log_vmin_edit.setMaximumWidth(70)
         top.addWidget(self.btn_simulate)
+        top.addWidget(theme.vsep())
         top.addWidget(self.btn_save_time)
         top.addWidget(self.btn_save_frequency)
         top.addWidget(self.btn_save_frg)
         top.addWidget(self.btn_save_trace)
         top.addWidget(self.btn_save_all)
-        top.addWidget(QtWidgets.QLabel("Model"))
+        top.addWidget(theme.vsep())
+        top.addWidget(theme.label("Model", "muted"))
         top.addWidget(self.model_combo)
         top.addWidget(self.chk_trace_log)
-        top.addWidget(QtWidgets.QLabel("vmin"))
+        top.addWidget(theme.label("vmin", "muted"))
         top.addWidget(self.trace_log_vmin_edit)
         top.addStretch(1)
 
         splitter = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
-        splitter.setHandleWidth(2)
+        splitter.setHandleWidth(6)
         splitter.setChildrenCollapsible(False)
         vbox.addWidget(splitter, 1)
         self._main_splitter = splitter
@@ -663,7 +666,7 @@ class SimulateFrogGUI(QtWidgets.QMainWindow):
             "If the phase column is missing, \nphase = 0.\n"
             "Pulse duration and bandwidth \nare treated as intensity FWHM."
         )
-        note.setStyleSheet("color:#444;")
+        theme.set_role(note, "muted")
         note.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         note_layout.addWidget(note)
         note_layout.addStretch(1)
@@ -1254,6 +1257,7 @@ class SimulateFrogGUI(QtWidgets.QMainWindow):
 
 def main() -> None:
     app = QtWidgets.QApplication(sys.argv)
+    theme.apply(theme.saved_theme())
     win = SimulateFrogGUI()
     win.show()
     sys.exit(app.exec())
