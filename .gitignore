@@ -14,3 +14,6 @@ dist/
 # Ignore Python cache files
 __pycache__/
 *.py[cod]
+
+# frog test data
+*.pyfrog

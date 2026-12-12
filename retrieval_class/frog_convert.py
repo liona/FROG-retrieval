@@ -336,19 +336,15 @@ class FROG:
                     if len(ref_wavelength) != len(wavelength) or any(np.abs(a - b) > 0.01 for a, b in zip(ref_wavelength, wavelength)):
                         print("wavelength wrong for files to average!")
                         return False
-                rows = []
-                for line in lines[2:]:
-                    t = line.split()
-                    if t:
-                        try:
-                            rows.append([float(x) for x in t])
-                        except ValueError:
-                            print(f"Invalid matrix row in file: {file}")
-                            return False
-                each_trace.append(np.array(rows))
+                try:
+                    # C parser; skips blank lines, much faster than per-value float().
+                    trace = np.loadtxt(lines[2:], dtype=float, ndmin=2)
+                except ValueError:
+                    print(f"Invalid matrix row in file: {file}")
+                    return False
+                each_trace.append(trace)
             self.frog_trace = np.mean(each_trace, axis=0)  # [delay,wavelength]
-            
-        self.motor = self.delay * 1e-15 * speed_light * 1e3 / delay_correction  # convert back to motor position in mm
+
         # Check the trace orientation. Prefer the documented file format:
         # rows = delay, cols = wavelength. Only transpose when that is
         # unambiguously inconsistent with the header axes.
@@ -371,18 +367,23 @@ class FROG:
             self.wavelength = self.wavelength[w1:w2]
             self.frog_trace = self.frog_trace[:, w1:w2]
 
-        # remove duplicated delay
-        count_dup = 0
-        i = 0
-        while i < len(self.delay) - 1:
-            if (self.delay[i + 1] - self.delay[i]) < 0.1:  # less 0.1 fs, delete
-                self.delay = np.delete(self.delay, i)
-                self.frog_trace = np.delete(self.frog_trace, i, axis=0)
-                count_dup += 1
-            else:
-                i += 1
+        # Sort by delay (scans may go back and forth), then average rows whose
+        # delays are within 0.1 fs of their sorted neighbour.
+        self.delay = np.asarray(self.delay, dtype=float)
+        order = np.argsort(self.delay, kind="stable")
+        delay_sorted = self.delay[order]
+        trace_sorted = self.frog_trace[order]
+        starts = np.r_[0, np.flatnonzero(np.diff(delay_sorted) >= 0.1) + 1]
+        counts = np.diff(np.r_[starts, len(delay_sorted)])
+        count_dup = len(delay_sorted) - len(starts)
         if count_dup > 0:
-            print("%d duplicated delay" % count_dup)
+            self.delay = np.add.reduceat(delay_sorted, starts) / counts
+            self.frog_trace = np.add.reduceat(trace_sorted, starts, axis=0) / counts[:, None]
+            print("%d duplicated delay averaged into %d points" % (count_dup, len(starts)))
+        else:
+            self.delay = delay_sorted
+            self.frog_trace = trace_sorted
+        self.motor = self.delay * 1e-15 * speed_light * 1e3 / delay_correction  # convert back to motor position in mm
 
         # binning in the wavelength axis
         if wavelength_bin > 1:
